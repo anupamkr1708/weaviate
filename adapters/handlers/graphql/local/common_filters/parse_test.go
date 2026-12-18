@@ -326,6 +326,43 @@ func TestExtractOperandFailsIfPathPresent(t *testing.T) {
 	resolver.AssertFailToResolve(t, query)
 }
 
+func TestExtractNearVectorPerTarget(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		args string
+		want string
+	}{
+		{"no targets", `vectorPerTarget: {}`, "vectorPerTarget must contain at least one vector"},
+		{"empty target", `vectorPerTarget: {content: []}`, "vectorPerTarget must not contain empty vectors"},
+		{"mixed targets", `vectorPerTarget: {title: [1, 0], content: []}`, "vectorPerTarget must not contain empty vectors"},
+		{"explicit target", `vectorPerTarget: {content: []}, targetVectors: ["content"]`, "vectorPerTarget must not contain empty vectors"},
+		{"repeated target", `vectorPerTarget: {content: [[1, 0], []]}, targetVectors: ["content", "content"]`, "vectorPerTarget must not contain empty vectors"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			resolver := newMockResolver(t, mockParams{reportNearVector: true})
+			resolver.AssertFailToResolve(t, `{ SomeAction(nearVector: {`+tc.args+`})}`, tc.want)
+		})
+	}
+
+	t.Run("non-empty vectors preserve target order", func(t *testing.T) {
+		t.Parallel()
+
+		resolver := newMockResolver(t, mockParams{reportNearVector: true})
+		resolver.On("ReportNearVector", searchparams.NearVector{
+			Vectors:       []models.Vector{[]float32{0, 0}, []float32{1, 2}},
+			TargetVectors: []string{"content", "title"},
+		}).Return(test_helper.EmptyList(), nil).Once()
+
+		resolver.AssertResolve(t, `{ SomeAction(nearVector: {
+			vectorPerTarget: {title: [1, 2], content: [0, 0]}, targetVectors: ["content", "title"]
+		})}`)
+	})
+}
+
 func TestExtractNearVector(t *testing.T) {
 	t.Parallel()
 
