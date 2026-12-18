@@ -144,6 +144,18 @@ func ExtractNearVector(source map[string]interface{}, targetVectorsFromOtherLeve
 				}
 			}
 		}
+		if len(vectors) == 0 {
+			return searchparams.NearVector{}, nil, fmt.Errorf("vectorPerTarget must contain at least one vector")
+		}
+		for _, vector := range vectors {
+			empty, err := dto.IsVectorEmpty(vector)
+			if err != nil {
+				return searchparams.NearVector{}, nil, err
+			}
+			if empty {
+				return searchparams.NearVector{}, nil, fmt.Errorf("vectorPerTarget must not contain empty vectors")
+			}
+		}
 		args.Vectors = vectors
 	}
 
