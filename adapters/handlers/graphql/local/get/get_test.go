@@ -3546,3 +3546,17 @@ func timeMust(t strfmt.DateTime, err error) strfmt.DateTime {
 
 	return t
 }
+
+func TestHybridSearchEmptyVectorPerTarget(t *testing.T) {
+	t.Parallel()
+	resolver := newMockResolver()
+
+	query := `{Get{SomeAction(hybrid:{
+		query: "apple",
+		targetVectors: ["title", "content"],
+		searches: {nearVector: {vectorPerTarget: {title: [1, 0], content: []}}}
+	}){intField}}}`
+
+	resolver.AssertFailToResolve(t, query,
+		"failed to extract hybrid params: vectorPerTarget must not contain empty vectors")
+}

@@ -64,3 +64,24 @@ func TestHybrid(t *testing.T) {
 		})
 	}
 }
+
+func TestHybridNearVectorPerTargetErrors(t *testing.T) {
+	nearVector := map[string]interface{}{"vectorPerTarget": map[string]interface{}{"content": []float32{}}}
+
+	// "operands" has no nearVector field in the GraphQL schema, so both
+	// callers are exercised through ExtractHybridSearch directly.
+	for name, input := range map[string]map[string]interface{}{
+		"searches": {"searches": []interface{}{map[string]interface{}{"nearVector": nearVector}}},
+		"operands": {"operands": []interface{}{map[string]interface{}{"nearVector": nearVector, "weight": 1.0}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			input["targetVectors"] = []interface{}{"content"}
+
+			hybrid, combination, err := ExtractHybridSearch(input, false)
+
+			require.EqualError(t, err, "vectorPerTarget must not contain empty vectors")
+			require.Nil(t, hybrid)
+			require.Nil(t, combination)
+		})
+	}
+}
