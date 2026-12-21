@@ -13,6 +13,7 @@ package common_filters
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/weaviate/weaviate/entities/dto"
 	"github.com/weaviate/weaviate/entities/models"
@@ -151,6 +152,10 @@ func ExtractNearVector(source map[string]interface{}, targetVectorsFromOtherLeve
 			empty, err := dto.IsVectorEmpty(vector)
 			if err != nil {
 				return searchparams.NearVector{}, nil, err
+			}
+			// IsVectorEmpty only checks the outer length of a multivector
+			if multi, ok := vector.([][]float32); ok && !empty {
+				empty = slices.ContainsFunc(multi, func(row []float32) bool { return len(row) == 0 })
 			}
 			if empty {
 				return searchparams.NearVector{}, nil, fmt.Errorf("vectorPerTarget must not contain empty vectors")

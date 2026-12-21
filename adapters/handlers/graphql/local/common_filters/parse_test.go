@@ -339,6 +339,9 @@ func TestExtractNearVectorPerTarget(t *testing.T) {
 		{"mixed targets", `vectorPerTarget: {title: [1, 0], content: []}`, "vectorPerTarget must not contain empty vectors"},
 		{"explicit target", `vectorPerTarget: {content: []}, targetVectors: ["content"]`, "vectorPerTarget must not contain empty vectors"},
 		{"repeated target", `vectorPerTarget: {content: [[1, 0], []]}, targetVectors: ["content", "content"]`, "vectorPerTarget must not contain empty vectors"},
+		{"empty multivector row", `vectorPerTarget: {content: [[[1, 0], []]]}`, "vectorPerTarget must not contain empty vectors"},
+		{"only empty multivector row", `vectorPerTarget: {content: [[[]]]}`, "vectorPerTarget must not contain empty vectors"},
+		{"explicit target with empty multivector row", `vectorPerTarget: {content: [[[1, 0], []]]}, targetVectors: ["content"]`, "vectorPerTarget must not contain empty vectors"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -361,6 +364,18 @@ func TestExtractNearVectorPerTarget(t *testing.T) {
 			vectorPerTarget: {title: [1, 2], content: [0, 0]}, targetVectors: ["content", "title"]
 		})}`)
 	})
+}
+
+func TestExtractNearVectorPerTargetMultiVector(t *testing.T) {
+	t.Parallel()
+
+	resolver := newMockResolver(t, mockParams{reportNearVector: true})
+	resolver.On("ReportNearVector", searchparams.NearVector{
+		Vectors:       []models.Vector{[][]float32{{1, 0}, {0, 0}}},
+		TargetVectors: []string{"content"},
+	}).Return(test_helper.EmptyList(), nil).Once()
+
+	resolver.AssertResolve(t, `{ SomeAction(nearVector: {vectorPerTarget: {content: [[[1, 0], [0, 0]]]}})}`)
 }
 
 func TestExtractNearVector(t *testing.T) {
